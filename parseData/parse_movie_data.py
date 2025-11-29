@@ -75,7 +75,7 @@ def movie_stats():
     }
 
 
-def plays_by_time():
+def plays_by_time(year=None):
 
     by_year = {}
     by_month = {}
@@ -88,22 +88,27 @@ def plays_by_time():
                 time = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
                 # time = datetime.fromisoformat(watched_at)
 
-                year = time.year
+                # If year parameter is provided, filter by that year
+                if year is not None and time.year != year:
+                    continue
+
+                year_value = time.year
                 month = time.strftime("%b")
                 day = time.strftime("%a")
                 hour = time.hour
 
-                by_year[year] = by_year.get(year, 0) + 1 
+                by_year[year_value] = by_year.get(year_value, 0) + 1 
                 by_month[month] = by_month.get(month, 0) + 1   
                 by_day_of_week[day] = by_day_of_week.get(day, 0) + 1
                 by_hour[hour] = by_hour.get(hour, 0) + 1
     
     # Adding years where no Movie has been watched
-    max_year = max(by_year.keys())
-    min_year = min(by_year.keys())
-    for year in range(min_year, max_year):
-        if year not in by_year.keys():
-            by_year[year] = 0
+    if by_year:
+        max_year = max(by_year.keys())
+        min_year = min(by_year.keys())
+        for year_range in range(min_year, max_year):
+            if year_range not in by_year.keys():
+                by_year[year_range] = 0
     
     # Sort by_month by month name
     sorted_months = calendar.month_abbr[1:]
@@ -128,7 +133,7 @@ def plays_by_time():
     }
 
 
-def users_top_10_watched_movies():
+def users_top_10_watched_movies(year=None):
 
     def prettify_minutes(minutes):
         days = minutes // (24 * 60)
@@ -143,9 +148,20 @@ def users_top_10_watched_movies():
     movies = {}
 
     with Session(engine) as session:
-        
-        for id, runtime, plays in session.exec(select(Movie.tmdb_id, Movie.runtime, Movie.plays)).fetchall():
-            movies[id] = movies.get(id, 0) + (runtime * plays)
+        if year is not None:
+            # Filter by year using watched_at timestamps
+            for id, runtime, watched_ats in session.exec(select(Movie.tmdb_id, Movie.runtime, Movie.watched_at)).fetchall():
+                year_plays = 0
+                for watched_at in watched_ats:
+                    time = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+                    if time.year == year:
+                        year_plays += 1
+                
+                if year_plays > 0:
+                    movies[id] = movies.get(id, 0) + (runtime * year_plays)
+        else:
+            for id, runtime, plays in session.exec(select(Movie.tmdb_id, Movie.runtime, Movie.plays)).fetchall():
+                movies[id] = movies.get(id, 0) + (runtime * plays)
 
     movies = dict(collections.Counter(movies).most_common(10)) # Highest watched 10 movies
 

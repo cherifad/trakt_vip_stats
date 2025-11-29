@@ -8,6 +8,7 @@ from parseData import parse_list_data
 from parseData import parse_cast
 from parseData import parse_crew
 from get_data import get_other_data
+from datetime import datetime
 
 def save():
     load_dotenv()
@@ -20,6 +21,7 @@ def save():
 
     json_data['all_time_stats'] = get_other_data.all_time_stats()
     json_data['first_play'] = parse_other_data.first_play()
+    json_data['first_play_current_year'] = parse_other_data.first_play(year=datetime.now().year)
     json_data['pfp'] = parse_other_data.profile_picture()
     json_data['username'] = username
 
@@ -31,7 +33,9 @@ def save():
     tv = {}
     tv['stats'] = parse_tv_data.tv_stats()
     tv['plays'] = parse_tv_data.plays_by_time()
+    tv['plays_current_year'] = parse_tv_data.plays_by_time(year=datetime.now().year)
     tv['users_top_10'] = parse_tv_data.users_top_10_watched_shows()
+    tv['users_top_10_current_year'] = parse_tv_data.users_top_10_watched_shows(year=datetime.now().year)
     tv['by_genre'] = parse_tv_data.shows_by_genre()
     tv['by_released_year'] = parse_tv_data.shows_by_released_year()
     tv['by_country'] = parse_tv_data.shows_by_country()
@@ -43,7 +47,9 @@ def save():
     movies = {}
     movies['stats'] = parse_movie_data.movie_stats()
     movies['plays'] = parse_movie_data.plays_by_time()
+    movies['plays_current_year'] = parse_movie_data.plays_by_time(year=datetime.now().year)
     movies['users_top_10'] = parse_movie_data.users_top_10_watched_movies()
+    movies['users_top_10_current_year'] = parse_movie_data.users_top_10_watched_movies(year=datetime.now().year)
     movies['by_genre'] = parse_movie_data.movies_by_genre()
     movies['by_released_year'] = parse_movie_data.movies_by_released_year()
     movies['by_country'] = parse_movie_data.movies_by_country()

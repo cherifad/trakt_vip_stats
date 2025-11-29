@@ -75,7 +75,7 @@ def tv_stats():
         'plays' : {'total': int(plays), 'per_year': plays_per_year, 'per_month': plays_per_month, 'per_day': plays_day_day},
     }
 
-def plays_by_time():
+def plays_by_time(year=None):
 
     by_year = {}
     by_month = {}
@@ -88,22 +88,27 @@ def plays_by_time():
                 time = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
                 # time = datetime.fromisoformat(watched_at)
 
-                year = time.year
+                # If year parameter is provided, filter by that year
+                if year is not None and time.year != year:
+                    continue
+
+                year_value = time.year
                 month = time.strftime("%b")
                 day = time.strftime("%a")
                 hour = time.hour
 
-                by_year[year] = by_year.get(year, 0) + 1    
+                by_year[year_value] = by_year.get(year_value, 0) + 1    
                 by_month[month] = by_month.get(month, 0) + 1   
                 by_day_of_week[day] = by_day_of_week.get(day, 0) + 1
                 by_hour[hour] = by_hour.get(hour, 0) + 1
     
     # Adding years where no Show has watched
-    max_year = max(by_year.keys())
-    min_year = min(by_year.keys())
-    for year in range(min_year, max_year):
-        if year not in by_year.keys():
-            by_year[year] = 0
+    if by_year:
+        max_year = max(by_year.keys())
+        min_year = min(by_year.keys())
+        for year_range in range(min_year, max_year):
+            if year_range not in by_year.keys():
+                by_year[year_range] = 0
 
     # Sort by_month by month name
     sorted_months = calendar.month_abbr[1:]
@@ -127,7 +132,7 @@ def plays_by_time():
     }
 
 
-def users_top_10_watched_shows():
+def users_top_10_watched_shows(year=None):
 
     def prettify_minutes(minutes):
         days = minutes // (24 * 60)
@@ -145,10 +150,28 @@ def users_top_10_watched_shows():
         shows_id = session.exec(select(TV.tmdb_id)).fetchall()
         
         for show_id in shows_id:
-            runtimes = session.exec(select(Episode.runtime).where(Episode.tmdb_show_id == show_id)).fetchall()
-            watched_time = sum(runtimes)
+            # Get episodes for this show, optionally filtered by year
+            if year is not None:
+                episodes = session.exec(
+                    select(Episode.runtime, Episode.watched_at)
+                    .where(Episode.tmdb_show_id == show_id)
+                ).fetchall()
+                
+                # Filter episodes by year and sum runtimes
+                watched_time = 0
+                for runtime, watched_ats in episodes:
+                    if watched_ats:
+                        for watched_at in watched_ats:
+                            time = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ")
+                            if time.year == year:
+                                watched_time += runtime
+                                break  # Count each episode only once per show
+            else:
+                runtimes = session.exec(select(Episode.runtime).where(Episode.tmdb_show_id == show_id)).fetchall()
+                watched_time = sum(runtimes)
 
-            shows[show_id] = watched_time
+            if watched_time > 0:
+                shows[show_id] = watched_time
 
         shows = dict(collections.Counter(shows).most_common(10)) # Highest watched 10 shows
 

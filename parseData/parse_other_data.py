@@ -17,7 +17,7 @@ def profile_picture():
 
     return pfp
 
-def first_play():
+def first_play(year=None):
 
     """
     I have excluded TV Shows here, because in every all-time-stats page i have seen in trakt, oldest play is always a movie, it can be because of people have likely watched old movies rather than old tv show, or trakt may exclude tv show in 'first play'
@@ -32,19 +32,28 @@ def first_play():
         for watched_ats, title, tmdb_id_ in session.exec(select(Movie.watched_at, Movie.title, Movie.tmdb_id)).fetchall():
             for watched_at in watched_ats:
                 try:
-                    watched_at = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+                    watched_at_dt = datetime.strptime(watched_at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
                 except Exception as e:
                     print(f"{e} for {tmdb_id}")
+                    continue
+                
+                # If year parameter is provided, filter by that year
+                if year is not None and watched_at_dt.year != year:
+                    continue
+                    
                 # try:
                 #     watched_at = datetime.fromisoformat(watched_at)
                 # except Exception as e:
                 #     print(f"{e} for {tmdb_id}")
                 #     continue
-                if watched_at < first_play:
-                    first_play = watched_at
+                if watched_at_dt < first_play:
+                    first_play = watched_at_dt
                     movie_title = title
                     tmdb_id = tmdb_id_
 
+    # If no movie found for the year, return None or empty data
+    if movie_title is None:
+        return {'movie': None, 'date': None, 'time': None, 'movie_logo': None}
 
     date = first_play.strftime("%d %B %Y")
     time = first_play.strftime("%H:%M")
